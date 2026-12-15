@@ -1,6 +1,6 @@
-# Next.js Engineering Standard — 16.4.0 App Router
+# Next.js Engineering Standard — 16.4 App Router
 
-Tested baseline: Next.js 16.4.0; Node >=20.9; TypeScript >=5.1; compatible React/ReactDOM 19. Verify installed dependencies and router first.
+Reference baseline: Next.js 16.4.0; additional patches explicitly permitted for project qualification by `scripts/frontend-versions.json` (initially 16.4.6). Node >=20.9; TypeScript >=5.1; compatible React/ReactDOM 19. Verify installed dependencies and router first. Passing the version gate does not replace project-specific typecheck, build, browser or security QA; never change dependencies merely to satisfy the gate.
 
 ## Contents
 
@@ -15,7 +15,7 @@ Tested baseline: Next.js 16.4.0; Node >=20.9; TypeScript >=5.1; compatible React
 
 ## 1. Version and App Router constraints
 
-- The rules apply to the Next.js 16.4.0 App Router, not a Pages Router-only app.
+- The rules apply to explicitly permitted Next.js 16.4 App Router patches, not a Pages Router-only app.
 - Keep the default Turbopack model unless verified project constraints require otherwise.
 - Next.js 16.4 recommends Cache Components for new apps, but existing apps may not have them enabled. Inspect next.config before applying cache rules.
 - Never install a new framework version or run codemods on preflight mismatch without explicit user confirmation.

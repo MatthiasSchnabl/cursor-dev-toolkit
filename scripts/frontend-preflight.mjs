@@ -57,10 +57,10 @@ const declaredConsistent = (name, actual) => {
       actual===normalized;
   if (!allows) fail('PACKAGE_LOCK_DRIFT: '+name+' declared '+declared+' but installed '+actual+'; update manifest and lock only with approval');
 };
-const checkExact = (name, target) => {
+const checkPrimary = (name, target, allowedPatches = [target]) => {
   const v = packageVersion(name);
   if (v) declaredConsistent(name, v);
-  if (v && v !== target) fail('UPGRADE_APPROVAL_REQUIRED: ' + name + ' installed ' + v + ', toolkit tested ' + target + '. Stop and ask user before any upgrade.');
+  if (v && !allowedPatches.includes(v)) fail('UPGRADE_APPROVAL_REQUIRED: ' + name + ' installed ' + v + ', allowed for qualification ' + allowedPatches.join(', ') + '. Resolve version policy before any change; never auto-upgrade or downgrade.');
   else if (v) info.push(name + ' ' + v);
 };
 const checkMin = (name, target) => {
@@ -74,7 +74,7 @@ const selected = policy.frameworks[framework];
 if (selected) {
   info.push('framework=' + framework + ' tested=' + selected.primary.version);
   if (!minimum(nodeVersion, selected.node_min)) fail('NODE_RUNTIME_INCOMPATIBLE: Node ' + nodeVersion + '; ' + framework + ' requires >= ' + selected.node_min);
-  checkExact(selected.primary.package, selected.primary.version);
+  checkPrimary(selected.primary.package, selected.primary.version, selected.primary.allowed_patches);
   for (const [name, floor] of Object.entries(selected.minimum_packages ?? {})) checkMin(name, floor);
   for (const [name, major] of Object.entries(selected.supported_major_packages ?? {})) {
     const installed = packageVersion(name);
@@ -123,5 +123,5 @@ if (errors.length) {
   }
   process.exitCode = 2;
 } else {
-  console.log('[PASS] FRONTEND_FRAMEWORK_BASELINE_VERIFIED '+framework+' '+selected.primary.version);
+  console.log('[PASS] FRONTEND_FRAMEWORK_BASELINE_VERIFIED '+framework+' '+packageVersion(selected.primary.package)+' (version eligibility only; project QA remains required)');
 }

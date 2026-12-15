@@ -1,12 +1,13 @@
 {
   "schema_version": 1,
   "checked_on": "2026-10-11",
-  "policy": "exact tested framework patch; minimum documented runtime/peer floors; never auto-upgrade",
+  "policy": "explicit permitted framework patches for project qualification; minimum documented runtime/peer floors; never auto-upgrade or downgrade",
   "frameworks": {
     "nextjs": {
       "primary": {
         "package": "next",
-        "version": "16.4.0"
+        "version": "16.4.0",
+        "allowed_patches": ["16.4.0", "16.4.6"]
       },
       "node_min": "20.9.0",
       "minimum_packages": {

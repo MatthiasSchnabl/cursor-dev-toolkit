@@ -29,6 +29,14 @@ try {
   const good=run();
   assert.equal(good.status,0,good.stderr);
   assert.match(good.stdout,/FRONTEND_FRAMEWORK_BASELINE_VERIFIED/);
+  installed('next','16.4.6');
+  const patch=run();
+  assert.equal(patch.status,0,patch.stderr);
+  assert.match(patch.stdout,/nextjs 16\.4\.6 \(version eligibility only/);
+  for (const version of ['16.4.7','16.5.0','17.0.0','16.4.6-canary.1']) {
+    installed('next',version);
+    assert.match(run().stderr,/UPGRADE_APPROVAL_REQUIRED/,version);
+  }
   installed('next','16.3.0');
   const old=run();
   assert.notEqual(old.status,0);
