@@ -24,11 +24,38 @@ const framework = requested ?? (hasNext ? 'nextjs' : hasKit ? 'sveltekit' : null
 if (!framework) fail('FRAMEWORK_NOT_FOUND: expected next or @sveltejs/kit in this package.json');
 if (framework === 'nextjs' && !hasNext) fail('FRAMEWORK_NOT_FOUND: next is not a direct dependency');
 if (framework === 'sveltekit' && !hasKit) fail('FRAMEWORK_NOT_FOUND: @sveltejs/kit is not a direct dependency');
+const knownLocks = ['package-lock.json', 'pnpm-lock.yaml', 'yarn.lock', 'bun.lock', 'bun.lockb'];
+let lockDir = root, lockfiles = [];
+for (let depth=0; depth<6; depth++) {
+  lockfiles=knownLocks.filter(x=>fs.existsSync(path.join(lockDir,x)));
+  if (lockfiles.length) break;
+  if (fs.existsSync(path.join(lockDir,'.git'))) break;
+  const parent=path.dirname(lockDir);
+  if (parent===lockDir) break;
+  lockDir=parent;
+}
 const packageVersion = (name) => {
-  const f = path.join(root, 'node_modules', ...name.split('/'), 'package.json');
-  const manifest = readJSON(f);
-  if (!manifest || typeof manifest.version !== 'string') { fail('DEPENDENCY_NOT_INSTALLED: ' + name + ' not resolvable at ' + f); return null; }
-  return manifest.version;
+  // Match nearest-package lookup, but never borrow dependencies from outside the
+  // package/workspace boundary (including when there is no lockfile).
+  let dir = root;
+  for (;;) {
+    const packageDir = path.join(dir, 'node_modules', ...name.split('/'));
+    const f = path.join(packageDir, 'package.json');
+    if (fs.existsSync(packageDir)) {
+      const manifest = readJSON(f);
+      if (!manifest || typeof manifest.version !== 'string') {
+        fail('DEPENDENCY_NOT_INSTALLED: ' + name + ' invalid manifest at ' + f);
+        return null;
+      }
+      return manifest.version;
+    }
+    if (dir === lockDir || lockfiles.length !== 1) break;
+    const parent = path.dirname(dir);
+    if (parent === dir) break;
+    dir = parent;
+  }
+  fail('DEPENDENCY_NOT_INSTALLED: ' + name + ' not resolvable within package/workspace ' + root);
+  return null;
 };
 const stable = (v) => typeof v === 'string' && /^\d+\.\d+\.\d+$/.test(v);
 const parts = (v) => v.split('.').map(Number);
@@ -91,16 +118,6 @@ if (framework === 'sveltekit') {
   const viteConfig = ['vite.config.ts', 'vite.config.js', 'vite.config.mjs'].find(x => fs.existsSync(path.join(root,x)));
   if (!viteConfig || !fs.readFileSync(path.join(root,viteConfig),'utf8').includes('@sveltejs/kit/vite')) fail('SVELTEKIT3_VITE_CONFIG_REQUIRED: configure the kit plugin in vite.config.*');
 }
-const knownLocks = ['package-lock.json', 'pnpm-lock.yaml', 'yarn.lock', 'bun.lock', 'bun.lockb'];
-let lockDir = root, lockfiles = [];
-for (let depth=0; depth<6; depth++) {
-  lockfiles=knownLocks.filter(x=>fs.existsSync(path.join(lockDir,x)));
-  if (lockfiles.length) break;
-  if (fs.existsSync(path.join(lockDir,'.git'))) break;
-  const parent=path.dirname(lockDir);
-  if (parent===lockDir) break;
-  lockDir=parent;
-}
 if (lockfiles.length === 0) fail('LOCKFILE_REQUIRED: no package/workspace lockfile found');
 if (lockfiles.length > 1) fail('LOCKFILE_AMBIGUOUS: multiple lockfiles at '+lockDir);
 if (lockfiles.length===1) {
@@ -125,3 +142,4 @@ if (errors.length) {
 } else {
   console.log('[PASS] FRONTEND_FRAMEWORK_BASELINE_VERIFIED '+framework+' '+packageVersion(selected.primary.package)+' (version eligibility only; project QA remains required)');
 }
+
