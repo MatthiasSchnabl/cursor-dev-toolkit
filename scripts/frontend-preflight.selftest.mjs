@@ -37,6 +37,19 @@ try {
     installed('next',version);
     assert.match(run().stderr,/UPGRADE_APPROVAL_REQUIRED/,version);
   }
+  // Real npm workspaces hoist dependencies to the lockfile root.
+  write('apps/web/package.json',{scripts:{build:'next build'},dependencies:{next:'^16.4.0',react:'^19.0.0','react-dom':'^19.0.0'},devDependencies:{typescript:'^5.1.0'}});
+  write('apps/web/app/page.tsx','export default function Page() { return null; }');
+  installed('next','16.4.6');
+  const nested=path.join(root,'apps/web');
+  const runNested=()=>child.spawnSync(process.execPath,[script,'--root',nested],{encoding:'utf8'});
+  assert.equal(runNested().status,0,'hoisted dependencies within workspace');
+  write('apps/web/node_modules/next/package.json',{name:'next',version:'16.4.7'});
+  assert.match(runNested().stderr,/UPGRADE_APPROVAL_REQUIRED/,'nearest installed version must win');
+  fs.rmSync(path.join(nested,'node_modules'),{recursive:true,force:true});
+  write('apps/web/package-lock.json','{}');
+  assert.match(runNested().stderr,/DEPENDENCY_NOT_INSTALLED/,'do not borrow dependencies above nearest lock');
+  fs.unlinkSync(path.join(nested,'package-lock.json'));
   installed('next','16.3.0');
   const old=run();
   assert.notEqual(old.status,0);
@@ -77,3 +90,4 @@ try {
 } finally {
   fs.rmSync(root,{recursive:true,force:true});
 }
+
